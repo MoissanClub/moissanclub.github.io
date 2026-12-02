@@ -2,14 +2,14 @@
 title: "Experimenting with full-body VR teleoperation using SONIC"
 date: 2026-12-01T09:00:00-08:00
 slug: "sonic-vr-teleoperation"
-description: "Lessons from SONIC VR teleoperation: calibration; interface, engineering harness, and process design; and logging for explanation and replay."
+description: "Lessons from SONIC VR teleoperation: interface, engineering harness, and process design; tracking and robot calibration; and logging for explanation and replay."
 author: "Moissan Club"
 draft: true
 ---
 
 The idea of VR teleoperation is easy to picture: you move, the headset system estimates your pose, and the robot follows. [SONIC](https://arxiv.org/html/2511.07820v4) is NVIDIA’s learned controller for whole-body humanoid movement. After seeing [NVIDIA’s demos](https://nvlabs.github.io/GR00T-WholeBodyControl/tutorials/vr_wholebody_teleop.html#sonic-low-latency), we wanted to try it in simulation and on our 29-DoF Unitree G1. This was our first attempt to run a third-party whole-body control policy on the G1.
 
-Three lessons stood out: calibrate both the robot and the tracking setup; design the interface, engineering harness (the checks, logging, and tooling around the policy), and operating process with as much care as the policy; and log enough to explain and replay what happened.
+Three lessons stood out: design the interface, engineering harness (the checks, logging, and tooling around the policy), and operating process with as much care as the policy; calibrate the tracking setup as carefully as the robot; and log enough to explain and replay what happened.
 
 We’ve linked the experiment records and run logs in the [labbook](https://github.com/davidwei/robotics-labbook) so others can inspect what happened.
 
@@ -37,7 +37,7 @@ The simulated G1 followed the operator onto one leg and held its balance long en
 
 *[Simulation ankle touch at 1:00](https://www.youtube.com/watch?v=0tBmgZnV5GU&t=60s). The virtual G1 is on the monitor at left; the operator is on the right.*
 
-### 2. First hardware test on the G1
+### 2. First hardware session on the G1
 
 Before trying full-body teleoperation, we checked that the G1 could stand in planner mode, where SONIC generates the motion for the robot to follow. With both feet on the floor and an overhead gantry ready to catch it, the robot [stood under its own weight](https://github.com/davidwei/robotics-labbook/blob/3f9c252770fc48cd52a33470e37406ae10f114a9/sessions/2026-10-30-g1-sonic-pc2-suspended/runs/RUN-20261030-003.md#L3-L16) as expected.
 
@@ -45,7 +45,7 @@ In the teleoperation test, the operator pressed A and X together on the handheld
 
 [![First G1 hardware test showing the unexpected leg tuck](sonic-first-hardware-test.jpg)](https://www.youtube.com/shorts/q-WN1YZ3Zr0)
 
-*[First hardware test: the unexpected leg tuck](https://www.youtube.com/shorts/q-WN1YZ3Zr0).*
+*[First hardware session: the unexpected leg tuck](https://www.youtube.com/shorts/q-WN1YZ3Zr0).*
 
 We had recorded the G1’s joint angles during the leg tuck, but [hadn’t saved the pose PICO sent](https://github.com/davidwei/robotics-labbook/blob/3f9c252770fc48cd52a33470e37406ae10f114a9/sessions/2026-10-30-g1-sonic-pc2-suspended/runs/RUN-20261030-004.md#L16-L26) at that moment. Without that input, we could not definitively determine what caused the unexpected movement. NVIDIA’s [teleoperation guide](https://github.com/NVlabs/GR00T-WholeBodyControl/blob/1fa5f7fa3966cbd4845c4e641d13c3f0cd5b0d9b/docs/source/user_guide/teleoperation.md#L75-L84) warns that PICO can get stuck reporting a seated pose. Other reports discuss matching the starting posture ([issue #107](https://github.com/NVlabs/GR00T-WholeBodyControl/issues/107#issuecomment-4246746293)) and a G1 folding when foot trackers were missing ([pull request #288](https://github.com/NVlabs/GR00T-WholeBodyControl/pull/288)). These reports pointed us toward the tracking input.
 
@@ -55,7 +55,7 @@ In a later input-only tracking diagnostic, with no robot commands being sent, th
 
 ### 3. Second hardware session with voice feedback
 
-Before returning to hardware, we used what we learned in the first test to improve three parts of the control setup:
+Before returning to hardware, we used what we learned in the first session to improve three parts of the control setup:
 
 - **Interface.** We used the [G1’s head speaker](https://github.com/MoissanClub/GR00T-WholeBodyControl/blob/20105809c6339ea1215542615e146f975c94081c/gear_sonic/utils/data_collection/text_to_speech.py#L93-L111) for spoken tracking, arming, and startup feedback, with [additional mode-switch and stop prompts in the dry run](https://github.com/davidwei/robotics-labbook/blob/3f9c252770fc48cd52a33470e37406ae10f114a9/sessions/2026-11-03-g1-sonic-pico-voice-dryrun/session.md#L3-L14).
 - **Engineering harness.** We added [raw and converted pose logging](https://github.com/davidwei/robotics-labbook/blob/3f9c252770fc48cd52a33470e37406ae10f114a9/sessions/2026-10-30-g1-sonic-pc2-suspended/session.md#L187-L207) and a [startup gate](https://github.com/MoissanClub/GR00T-WholeBodyControl/blob/20105809c6339ea1215542615e146f975c94081c/gear_sonic/utils/teleop/xr_preflight.py#L99-L169) for timely, changing pose data and an upright stance. Arming gives permission to start robot control; the gate [blocks arming and gives spoken warnings when tracking fails before startup](https://github.com/MoissanClub/GR00T-WholeBodyControl/blob/20105809c6339ea1215542615e146f975c94081c/gear_sonic/scripts/pico_manager_thread_server.py#L2134-L2194).
@@ -87,39 +87,50 @@ Separately, the [hardware video](https://www.youtube.com/watch?v=zMs1vGvTikg) sh
 
 ## What we learned
 
-### 1. Calibrate both the robot and the tracking setup
-
-Calibration is part of preparing each run, for both the robot and the tracking setup. Our procedure calls for [recalibrating the foot trackers whenever the headset comes off](https://github.com/davidwei/robotics-labbook/blob/3f9c252770fc48cd52a33470e37406ae10f114a9/sessions/2026-11-03-g1-sonic-pico-voice-physical/session.md#L62-L67).
-
-### 2. Design the interface, engineering harness, and process together
+### 1. Design the interface, engineering harness, and process together
 
 We learned to give these parts of robot control as much attention as the policy itself.
 
-**Interface**
+#### Interface
 
-Voice feedback helped the operator stay informed while wearing the headset. Button actions also need clear confirmation: the [A+X code](https://github.com/MoissanClub/GR00T-WholeBodyControl/blob/20105809c6339ea1215542615e146f975c94081c/gear_sonic/scripts/pico_manager_thread_server.py#L2106-L2231) can register another switch if one button is released and pressed again while the other remains held. We have not confirmed whether this caused the repeat’s extra changes.
+Voice feedback helped the operator stay informed while wearing the headset. Physical runs included tracking, arming, and startup speech, but [mode changes had no spoken confirmation](https://github.com/MoissanClub/GR00T-WholeBodyControl/blob/20105809c6339ea1215542615e146f975c94081c/gear_sonic/scripts/pico_manager_thread_server.py#L2269-L2278).
 
-**Engineering harness**
+Button actions need to be robust to imperfect presses and clearly confirmed: the [A+X code](https://github.com/MoissanClub/GR00T-WholeBodyControl/blob/20105809c6339ea1215542615e146f975c94081c/gear_sonic/scripts/pico_manager_thread_server.py#L2106-L2231) can register another switch if one button is released and pressed again while the other remains held. We have not confirmed whether this caused the second run’s extra changes.
+
+#### Engineering harness
 
 The startup check caught unreliable input; it did not diagnose the cause or prove that tracking matched the operator. [Tracking-loss handling during motion remains unvalidated](https://github.com/davidwei/robotics-labbook/blob/3f9c252770fc48cd52a33470e37406ae10f114a9/sessions/2026-11-03-g1-sonic-pico-voice-physical/session.md#L69-L73).
 
-The harness also needs to [start recording before control](https://github.com/davidwei/robotics-labbook/blob/3f9c252770fc48cd52a33470e37406ae10f114a9/docs/lab-protocol.md#L47-L52), keep the streams on a shared clock, and continue through shutdown and settling. In the repeat, the [600-second robot-state recorder expired about 97 seconds before the headset software’s final “off” message](https://github.com/davidwei/robotics-labbook/blob/3f9c252770fc48cd52a33470e37406ae10f114a9/sessions/2026-11-03-g1-sonic-pico-voice-physical/runs/RUN-20261103-002.yaml#L54-L69). SONIC and PICO logs continued, but the independent robot-state recording missed the end.
+The harness also needs to [start recording before control](https://github.com/davidwei/robotics-labbook/blob/3f9c252770fc48cd52a33470e37406ae10f114a9/docs/lab-protocol.md#L47-L52), keep the streams on a shared clock, and continue through shutdown and settling. In the second run, the [600-second robot-state recorder expired about 97 seconds before the headset software’s final “off” message](https://github.com/davidwei/robotics-labbook/blob/3f9c252770fc48cd52a33470e37406ae10f114a9/sessions/2026-11-03-g1-sonic-pico-voice-physical/runs/RUN-20261103-002.yaml#L54-L69). SONIC and PICO logs continued, but the independent robot-state recording missed the end.
 
-**Process**
+#### Process
 
-A [dry run](https://github.com/davidwei/robotics-labbook/blob/3f9c252770fc48cd52a33470e37406ae10f114a9/docs/lab-protocol.md#in-lab-dry-run-before-physical-execution) prepares the people as well as the software. It helped the operator learn a changing interface before enabling motion. Rehearse the full sequence with both operators, including the stop, whenever the interface changes.
+A [dry run](https://github.com/davidwei/robotics-labbook/blob/3f9c252770fc48cd52a33470e37406ae10f114a9/docs/lab-protocol.md#in-lab-dry-run-before-physical-execution) prepares the people as well as the software. Rehearse the full sequence with both operators, including the posture check and stop, whenever the interface changes. Calibrate the tracking setup before every run and [recalibrate the foot trackers whenever the headset comes off](https://github.com/davidwei/robotics-labbook/blob/3f9c252770fc48cd52a33470e37406ae10f114a9/sessions/2026-11-03-g1-sonic-pico-voice-physical/session.md#L62-L67).
+
+Two parts of this deserve their own lessons: what to calibrate and what to log.
+
+### 2. Calibrate the tracking setup, not just the robot
+
+We checked the G1’s starting posture before teleoperation. The operator’s tracking setup needs the same care: SONIC can only follow the pose it receives.
+
+- **Robot.** We [checked the G1’s standing posture and visually aligned the operator’s pose with it](https://github.com/davidwei/robotics-labbook/blob/3f9c252770fc48cd52a33470e37406ae10f114a9/sessions/2026-10-30-g1-sonic-pc2-suspended/runs/RUN-20261030-004.yaml#L25-L42), consistent with [NVIDIA’s starting-posture guidance](https://github.com/NVlabs/GR00T-WholeBodyControl/issues/107#issuecomment-4246746293).
+- **Trackers.** The foot trackers need valid calibration. After recalibration in the dry run, the [reported knees were nearly straight](https://github.com/davidwei/robotics-labbook/blob/3f9c252770fc48cd52a33470e37406ae10f114a9/sessions/2026-11-03-g1-sonic-pico-voice-dryrun/session.md#L16-L29).
+- **Tracked skeleton.** The reported pose must match the operator’s actual posture. In our [diagnostic](https://github.com/davidwei/robotics-labbook/blob/3f9c252770fc48cd52a33470e37406ae10f114a9/experiments/EXP-20261029-001/experiment.yaml#L134-L149), an upright operator was reported with deeply bent knees.
+
+A wrong input pose can look like a policy failure. Incorrect lower-body tracking remains our working explanation for the leg tuck, not a confirmed cause.
 
 ### 3. Log enough to explain and replay what happened
 
-Logging too little leaves gaps; logging everything adds storage and analysis work. For future runs, our test for “enough” is whether we could replay the inputs in simulation and explain what we saw. The [core records](https://github.com/davidwei/robotics-labbook/blob/3f9c252770fc48cd52a33470e37406ae10f114a9/docs/lab-protocol.md#L49-L50) are:
+We need to choose which streams to record and at what rate; logging too little left us unable to explain the leg tuck. For future runs, our test for “enough” is whether we could replay the inputs in simulation and explain what we saw. The [core records](https://github.com/davidwei/robotics-labbook/blob/3f9c252770fc48cd52a33470e37406ae10f114a9/docs/lab-protocol.md#L49-L50) are:
 
 - Raw headset poses and controller button states.
 - Converted poses, mode changes, and exact packets sent to SONIC.
 - Robot commands and measured joint and base motion.
-- Initial state and physical conditions, plus [policy, code, and configuration versions](https://github.com/davidwei/robotics-labbook/blob/3f9c252770fc48cd52a33470e37406ae10f114a9/experiments/EXP-20261029-001/experiment.yaml#L16-L20).
+- Initial state and physical conditions.
+- [Policy, code, and configuration versions](https://github.com/davidwei/robotics-labbook/blob/3f9c252770fc48cd52a33470e37406ae10f114a9/experiments/EXP-20261029-001/experiment.yaml#L16-L20).
 - Planned actions, operator observations, and video linked to the run.
 
-The fork includes [packet replay](https://github.com/MoissanClub/GR00T-WholeBodyControl/blob/20105809c6339ea1215542615e146f975c94081c/gear_sonic/scripts/replay_zmq_packet_capture.py#L14-L58) and a [MuJoCo environment](https://github.com/MoissanClub/GR00T-WholeBodyControl/blob/20105809c6339ea1215542615e146f975c94081c/gear_sonic/scripts/run_sim_loop.py#L1-L68), but our [replay attempt was blocked by a simulator-message checksum failure](https://github.com/davidwei/robotics-labbook/blob/3f9c252770fc48cd52a33470e37406ae10f114a9/sessions/2026-10-30-g1-sonic-pc2-suspended/session.md#L218-L221). We had not yet demonstrated an end-to-end replay.
+The fork includes [packet replay](https://github.com/MoissanClub/GR00T-WholeBodyControl/blob/20105809c6339ea1215542615e146f975c94081c/gear_sonic/scripts/replay_zmq_packet_capture.py#L14-L58) and a [MuJoCo environment](https://github.com/MoissanClub/GR00T-WholeBodyControl/blob/20105809c6339ea1215542615e146f975c94081c/gear_sonic/scripts/run_sim_loop.py#L1-L68), but our [replay attempt was blocked by a simulator-message checksum failure](https://github.com/davidwei/robotics-labbook/blob/3f9c252770fc48cd52a33470e37406ae10f114a9/sessions/2026-10-30-g1-sonic-pc2-suspended/session.md#L218-L221). We have not yet demonstrated an end-to-end replay.
 
 The difference between the simulated ankle touch and the hardware single-leg attempts also needs better evidence. The gantry may have altered the loading during the balance attempts, but we did not measure its tension or synchronize the video with joint data. The video showed the difference, but our records did not establish its cause. A better comparison would repeat the same single-leg and step-up tasks with documented physical conditions and aligned recordings.
 
@@ -127,9 +138,9 @@ The difference between the simulated ankle touch and the hardware single-leg att
 
 We’d first test four improvements to the control workflow:
 
+- Test a complete-release requirement for A+X, with an audible confirmation of the accepted mode.
 - Validate the response to tracking loss during active control, under gantry protection.
 - Have the second operator verify that the tracked skeleton follows a prompted elbow bend and return, with robot commands disabled.
-- Test a complete-release requirement for A+X, with an audible confirmation of the accepted mode.
 - Test continuous capture on a shared clock and complete a MuJoCo replay of the recorded inputs.
 
 We’d also like to explore three further experiments:
@@ -152,4 +163,4 @@ The links throughout the article point to the specific findings and code discuss
 - **Our implementation:** [Moissan Club’s tested SONIC fork](https://github.com/MoissanClub/GR00T-WholeBodyControl/tree/20105809c6339ea1215542615e146f975c94081c).
 - **Experiment records:** [October 30 hardware tests and tracking diagnostics](https://github.com/davidwei/robotics-labbook/blob/3f9c252770fc48cd52a33470e37406ae10f114a9/sessions/2026-10-30-g1-sonic-pc2-suspended/session.md), [November 3 dry run](https://github.com/davidwei/robotics-labbook/blob/3f9c252770fc48cd52a33470e37406ae10f114a9/sessions/2026-11-03-g1-sonic-pico-voice-dryrun/session.md), [November 3 physical tests](https://github.com/davidwei/robotics-labbook/blob/3f9c252770fc48cd52a33470e37406ae10f114a9/sessions/2026-11-03-g1-sonic-pico-voice-physical/session.md).
 - **Lab procedure:** [rehearsal, physical execution, and recording](https://github.com/davidwei/robotics-labbook/blob/3f9c252770fc48cd52a33470e37406ae10f114a9/docs/lab-protocol.md).
-- **Videos:** [simulation ankle touch at 1:00](https://www.youtube.com/watch?v=0tBmgZnV5GU&t=60s), [first hardware test](https://www.youtube.com/shorts/q-WN1YZ3Zr0), [hardware session with voice feedback](https://www.youtube.com/watch?v=zMs1vGvTikg).
+- **Videos:** [simulation ankle touch at 1:00](https://www.youtube.com/watch?v=0tBmgZnV5GU&t=60s), [first hardware session](https://www.youtube.com/shorts/q-WN1YZ3Zr0), [hardware session with voice feedback](https://www.youtube.com/watch?v=zMs1vGvTikg).
