@@ -57,27 +57,33 @@ In a later input-only tracking diagnostic, with no robot commands being sent, th
 
 Incorrect lower-body tracking became our working explanation for the leg tuck. Without the original input recording, we could not rule out [a conversion error or the policy’s response to the mode transition](https://github.com/davidwei/robotics-labbook/blob/3f9c252770fc48cd52a33470e37406ae10f114a9/sessions/2026-10-30-g1-sonic-pc2-suspended/runs/RUN-20261030-004.md#L16-L21). The later diagnostic showed a plausible failure mechanism; it did not establish the cause of the original incident.
 
-### 3. Completing a run with voice feedback
+### 3. Second hardware session with voice feedback
 
 The first test also exposed a practical problem for the operator: reading a terminal interrupted the VR workflow, and [removing the headset meant recalibrating the foot trackers](https://github.com/davidwei/robotics-labbook/blob/3f9c252770fc48cd52a33470e37406ae10f114a9/sessions/2026-11-03-g1-sonic-pico-voice-physical/session.md#L62-L67) before continuing. We used the [G1’s head speaker](https://github.com/MoissanClub/GR00T-WholeBodyControl/blob/20105809c6339ea1215542615e146f975c94081c/gear_sonic/utils/data_collection/text_to_speech.py#L93-L111) for spoken prompts. It announced the posture PICO was reporting and which button to press next, so the operator could hear the feedback while keeping the headset on.
 
+#### Dry run
+
 We then rehearsed the operating sequence in a [dry run with robot commands disabled](https://github.com/davidwei/robotics-labbook/blob/3f9c252770fc48cd52a33470e37406ae10f114a9/sessions/2026-11-03-g1-sonic-pico-voice-dryrun/session.md#L3-L29). The operator was standing upright and heard the G1 report bent knees. Arming gives permission to start robot control once tracking passes the check; starting motion is separate. Here, the system refused to arm.
 
-After recalibration, a [five-second window of tracking data](https://github.com/davidwei/robotics-labbook/blob/3f9c252770fc48cd52a33470e37406ae10f114a9/sessions/2026-11-03-g1-sonic-pico-voice-dryrun/session.md#L16-L29) showed nearly straight knees and pose estimates that were updating. The operator could then rehearse arming and starting from the headset.
+After recalibration, a [five-second window of tracking data](https://github.com/davidwei/robotics-labbook/blob/3f9c252770fc48cd52a33470e37406ae10f114a9/sessions/2026-11-03-g1-sonic-pico-voice-dryrun/session.md#L16-L29) showed nearly straight knees and pose estimates that were updating. The operator could then rehearse arming and starting from the headset. The [automated check](https://github.com/MoissanClub/GR00T-WholeBodyControl/blob/20105809c6339ea1215542615e146f975c94081c/gear_sonic/utils/teleop/xr_preflight.py#L99-L169) detects changing data, but does not verify that the changes match the operator’s actual movement.
 
-That safeguard covered startup. We have not yet validated the response to [tracking loss while the robot is already moving](https://github.com/davidwei/robotics-labbook/blob/3f9c252770fc48cd52a33470e37406ae10f114a9/sessions/2026-11-03-g1-sonic-pico-voice-physical/session.md#L69-L73), which remains an important limit on what we have demonstrated.
+#### First run
 
 For the physical test, we kept the gantry in place and cleared the robot’s movement area. A [second operator, local keyboard stop, and facility E-stop were available](https://github.com/davidwei/robotics-labbook/blob/3f9c252770fc48cd52a33470e37406ae10f114a9/sessions/2026-11-03-g1-sonic-pico-voice-physical/runs/RUN-20261103-002.yaml#L16-L21). We started the recorder, waited for SONIC to finish loading, and enabled the PICO controls. The headset operator [completed one run](https://github.com/davidwei/robotics-labbook/blob/3f9c252770fc48cd52a33470e37406ae10f114a9/sessions/2026-11-03-g1-sonic-pico-voice-physical/session.md#L8-L24): planner mode, pose mode, back to planner mode, then stop.
 
-Before a second attempt at the same sequence started, [intermittent tracking canceled the first accepted arm](https://github.com/davidwei/robotics-labbook/blob/3f9c252770fc48cd52a33470e37406ae10f114a9/sessions/2026-11-03-g1-sonic-pico-voice-physical/session.md#L26-L28). The safeguard blocked startup until a new check confirmed an upright pose, timely packets, and changing pose data, and we armed again. This was a demonstrated success of the startup check.
+#### Second run
+
+Before a second attempt at the same sequence started, [intermittent tracking canceled the first accepted arm](https://github.com/davidwei/robotics-labbook/blob/3f9c252770fc48cd52a33470e37406ae10f114a9/sessions/2026-11-03-g1-sonic-pico-voice-physical/session.md#L26-L28). The safeguard blocked startup until a new check confirmed an upright pose, timely packets, and changing pose data, and we armed again. The check worked as intended on hardware. It covers startup only: we have not yet validated the response to [tracking loss while the robot is already moving](https://github.com/davidwei/robotics-labbook/blob/3f9c252770fc48cd52a33470e37406ae10f114a9/sessions/2026-11-03-g1-sonic-pico-voice-physical/session.md#L69-L73).
 
 After startup, we expected one switch into pose mode and one return. Instead, the log showed [six of each](https://github.com/davidwei/robotics-labbook/blob/3f9c252770fc48cd52a33470e37406ae10f114a9/sessions/2026-11-03-g1-sonic-pico-voice-physical/session.md#L29-L35). The code can register another switch if one button in A+X is [released and pressed again](https://github.com/MoissanClub/GR00T-WholeBodyControl/blob/20105809c6339ea1215542615e146f975c94081c/gear_sonic/scripts/pico_manager_thread_server.py#L2106-L2231) while the other remains held. We have not confirmed whether that caused the extra changes. We stopped SONIC locally when the repeated toggles went beyond the planned sequence. The unexpected transitions gave us a concrete reason to revisit the operator interface.
 
-The repeat also exposed a logging gap: the [fixed 600-second robot-state recording window expired about 97 seconds before the headset software’s final “off” message](https://github.com/davidwei/robotics-labbook/blob/3f9c252770fc48cd52a33470e37406ae10f114a9/sessions/2026-11-03-g1-sonic-pico-voice-physical/session.md#L37-L43). The [lab notes do not establish the exact time of the local robot stop](https://github.com/davidwei/robotics-labbook/blob/3f9c252770fc48cd52a33470e37406ae10f114a9/sessions/2026-11-03-g1-sonic-pico-voice-physical/runs/RUN-20261103-002.yaml#L54-L71). SONIC’s own logs and the PICO packet logs continued, but the independent robot-state recording did not cover the full ending.
+The repeat also exposed a logging gap: the [fixed 600-second robot-state recording window expired about 97 seconds before the headset software’s final “off” message](https://github.com/davidwei/robotics-labbook/blob/3f9c252770fc48cd52a33470e37406ae10f114a9/sessions/2026-11-03-g1-sonic-pico-voice-physical/session.md#L37-L43), leaving the end of the run, including the stop, uncovered by that recording. SONIC’s own logs and the PICO packet logs continued.
 
 Stopping SONIC also did not automatically restore Unitree’s stock controller. We kept the gantry in place through shutdown and [restored the stock controller separately](https://github.com/davidwei/robotics-labbook/blob/3f9c252770fc48cd52a33470e37406ae10f114a9/sessions/2026-11-03-g1-sonic-pico-voice-physical/session.md#L45-L60).
 
-The accompanying [hardware video](https://www.youtube.com/watch?v=zMs1vGvTikg) shows the G1 repeatedly hopping during single-leg and step-up attempts. We did not see the steady single-leg stance we had seen in MuJoCo. We did not document these attempts separately in the [run notes](https://github.com/davidwei/robotics-labbook/blob/3f9c252770fc48cd52a33470e37406ae10f114a9/sessions/2026-11-03-g1-sonic-pico-voice-physical/session.md#L13-L35) or link the video to a numbered run; the video is our only identified record of these attempts.
+#### Balance attempts
+
+Separately, the [hardware video](https://www.youtube.com/watch?v=zMs1vGvTikg) shows the G1 repeatedly hopping during single-leg and step-up attempts. We did not see the steady single-leg stance we had seen in MuJoCo. These observations rely on the video: we did not document the attempts separately in the [run notes](https://github.com/davidwei/robotics-labbook/blob/3f9c252770fc48cd52a33470e37406ae10f114a9/sessions/2026-11-03-g1-sonic-pico-voice-physical/session.md#L13-L35) or link the footage to a numbered run.
 
 [![Second G1 hardware session with voice feedback](sonic-second-hardware-session.jpg)](https://www.youtube.com/watch?v=zMs1vGvTikg)
 
@@ -103,9 +109,10 @@ The difference between the simulated ankle touch and the hardware single-leg att
 
 ## Next steps
 
-We’d first test three improvements to the control workflow:
+We’d first test four improvements to the control workflow:
 
 - Validate the response to tracking loss during active control, under gantry protection.
+- Have the second operator verify that the tracked skeleton follows a prompted elbow bend and return, with robot commands disabled.
 - Test a complete-release requirement for A+X, with an audible confirmation of the accepted mode.
 - Align the input, mode, command, and robot-state logs, and verify that recording continues through shutdown and settling.
 
