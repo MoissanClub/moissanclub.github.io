@@ -4,7 +4,7 @@ date: 2026-12-01T09:00:00-08:00
 slug: "sonic-vr-teleoperation"
 description: "Setup notes, lessons beyond the model, and open questions from our simulation and hardware experiments."
 author: "Moissan Club"
-draft: true
+draft: false
 ---
 
 VR teleoperation is easy to picture: you move, the headset estimates your pose, and the robot follows. After seeing [NVIDIA’s SONIC demos](https://nvlabs.github.io/GR00T-WholeBodyControl/tutorials/vr_wholebody_teleop.html#sonic-low-latency), we tried its [learned whole-body policy](https://arxiv.org/html/2511.07820v4) in simulation and on our 29-DoF Unitree G1—the first third-party whole-body policy on the robot in our lab.
