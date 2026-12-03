@@ -86,7 +86,7 @@ On hardware, the operator [completed the intended cycle](https://github.com/davi
 
 A capable policy still needs controls, checks, and procedures that people can understand and rehearse.
 
-**Interface.** Give an immersed operator feedback they can perceive. Our [G1 head speaker](https://github.com/MoissanClub/GR00T-WholeBodyControl/blob/20105809c6339ea1215542615e146f975c94081c/gear_sonic/utils/data_collection/text_to_speech.py#L93-L111) announced tracking, arming, and startup; [mode announcements were dry-run-only](https://github.com/MoissanClub/GR00T-WholeBodyControl/blob/20105809c6339ea1215542615e146f975c94081c/gear_sonic/scripts/pico_manager_thread_server.py#L2269-L2278). Button actions need deliberate activation and clear confirmation. The [controls](https://github.com/MoissanClub/GR00T-WholeBodyControl/blob/20105809c6339ea1215542615e146f975c94081c/gear_sonic/scripts/pico_manager_thread_server.py#L2106-L2231) in this experiment were A+B to arm (permit startup), then release all buttons; A+B+X+Y to start or stop; A+X to switch planner/pose modes. This is different from the [official Unitree VR-teleops solution](https://github.com/unitreerobotics/xr_teleoperate) that uses a single button A to exit teleops. In our daily demos with Unitree’s teleoperation software, operators frequently pressed A—the single-button exit—by accident. That experience made us favor button combinations to reduce accidental control transitions. Reliable handling of button presses and releases still matters.
+**Interface.** Give an immersed operator feedback they can perceive. Our [G1 head speaker](https://github.com/MoissanClub/GR00T-WholeBodyControl/blob/20105809c6339ea1215542615e146f975c94081c/gear_sonic/utils/data_collection/text_to_speech.py#L93-L111) announced tracking, arming, and startup; [mode announcements were dry-run-only](https://github.com/MoissanClub/GR00T-WholeBodyControl/blob/20105809c6339ea1215542615e146f975c94081c/gear_sonic/scripts/pico_manager_thread_server.py#L2269-L2278). Button actions need deliberate activation and clear confirmation. The [controls](https://github.com/MoissanClub/GR00T-WholeBodyControl/blob/20105809c6339ea1215542615e146f975c94081c/gear_sonic/scripts/pico_manager_thread_server.py#L2106-L2231) in this experiment were A+B to arm (permit startup), then release all buttons; A+B+X+Y to start or stop; A+X to switch planner/pose modes. This is different from [Unitree’s official teleoperation software (xr_teleoperate)](https://github.com/unitreerobotics/xr_teleoperate) that uses a single button A to exit teleops. In our daily demos with xr_teleoperate, operators frequently pressed A—the single-button exit—by accident. That experience made us favor button combinations to reduce accidental control transitions. Reliable handling of button presses and releases still matters.
 
 **Engineering harness.** Checks on critical inputs should be part of the control workflow. Our startup gate required timely, changing tracking data and an upright reported stance. It caught the reported bent-knee posture and blocked arming, even though it could not independently verify that the pose matched the operator. We have not yet validated the response to tracking loss while the robot is moving. A good harness should also use a shared clock to align input, command, and robot-state records for analysis and replay.
 
@@ -98,7 +98,7 @@ A learned policy such as SONIC follows the input it receives; check that input b
 
 ### 3. Log enough to explain and replay what happened
 
-Record enough to reconstruct the input, command, and physical response. Logging every stream at full rate costs storage and compute; however, underlogging would miss the opportunity of replaying and iterating in simulation after unexpected events. In our experiment, our logging omitted the pose input, and we were unable to definitively explain the leg tuck. Our test for “enough” is whether the records could support explanation and replay. The [core streams and context](https://github.com/davidwei/robotics-labbook/blob/3f9c252770fc48cd52a33470e37406ae10f114a9/docs/lab-protocol.md#L49-L50) are:
+Record enough to reconstruct the input, command, and physical response. Logging every stream at full rate costs storage and compute; however, logging too little loses the chance to replay and iterate in simulation. In our experiment, our logging omitted the pose input, and we couldn’t definitively explain the leg tuck. Our test for “enough” is whether the records could support explanation and replay. The [core streams and context](https://github.com/davidwei/robotics-labbook/blob/3f9c252770fc48cd52a33470e37406ae10f114a9/docs/lab-protocol.md#L49-L50) are:
 
 - Raw tracking, button states, converted poses, and mode changes.
 - Sent commands, measured joints, and base motion.
@@ -107,11 +107,9 @@ Record enough to reconstruct the input, command, and physical response. Logging 
 
 ## Future exploration
 
-**Three directions we’d like to explore:**
-
-- **Try to reproduce** [SuperMimic](https://supermimic.github.io/) and compare the behavior.
-- **Try out SONIC on the 23-DoF G1.** We have one alongside our 29-DoF robot.
-- **Explore teleoperation with Meta Oculus and XRoboToolkit.**  We’ve used [XRoboToolkit’s Quest app](https://github.com/XR-Robotics/XRoboToolkit-Unity-Client-Quest) to [move two simulated arms](https://github.com/davidwei/robotics-labbook/blob/aa8d2b6b28e4ccedd6cbaffa9982ea5426174225/sessions/2026-11-16-quest-pro-xrobotoolkit-mujoco/session.md). SONIC’s [head-and-wrists interface](https://arxiv.org/html/2511.07820v4#S2.SS4) is a starting point; a full-body leg lift raises a harder question about the missing lower-body information.
+- Try to reproduce [SuperMimic](https://supermimic.github.io/) and compare the behavior.
+- Try out SONIC on the 23-DoF G1. We have one alongside our 29-DoF robot.
+- Explore teleoperation with Meta Quest and XRoboToolkit.  We’ve used [XRoboToolkit’s Quest app](https://github.com/XR-Robotics/XRoboToolkit-Unity-Client-Quest) to [move two simulated arms](https://github.com/davidwei/robotics-labbook/blob/aa8d2b6b28e4ccedd6cbaffa9982ea5426174225/sessions/2026-11-16-quest-pro-xrobotoolkit-mujoco/session.md). SONIC’s [head-and-wrists interface](https://arxiv.org/html/2511.07820v4#S2.SS4) is a starting point; a full-body leg lift raises a harder question about the missing lower-body information.
 
 If you’re working on any of these topics, we’d love to compare notes.
 
