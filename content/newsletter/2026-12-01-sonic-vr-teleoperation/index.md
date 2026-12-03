@@ -111,7 +111,7 @@ Record enough to reconstruct the input, command, and physical response. Logging 
 - Try out SONIC on the 23-DoF G1. We have one alongside our 29-DoF robot.
 - Explore teleoperation with Meta Quest and XRoboToolkit. We’ve used [XRoboToolkit’s Quest app](https://github.com/XR-Robotics/XRoboToolkit-Unity-Client-Quest) to [move two simulated arms](https://github.com/davidwei/robotics-labbook/blob/aa8d2b6b28e4ccedd6cbaffa9982ea5426174225/sessions/2026-11-16-quest-pro-xrobotoolkit-mujoco/session.md). SONIC’s [head-and-wrists interface](https://arxiv.org/html/2511.07820v4#S2.SS4) is a starting point; a full-body leg lift raises a harder question about the missing lower-body information.
 
-If you’re working on any of these topics, we’d love to compare notes.
+If you’re working on any of these topics, we’d love to [compare notes](mailto:info@moissan.org).
 
 ## References and lab notes
 
