@@ -53,7 +53,7 @@ Every Cereb board runs the same firmware. A board on an arm is a Cereb Node; one
 | Wireless | A Hub on the PC’s USB carries the servo bus over the radio, by unicast; lerobot sees an ordinary serial port | Yes |
 | Wired | The board is a plain USB servo adapter | Yes |
 
-Here are the three modes with teleoperation as the example:
+The three modes, with teleoperation as the example:
 
 ![Wired mode: each arm's Cereb Node is a USB servo adapter, and the PC running lerobot's teleoperate connects to both by USB](mode-1-wired.png)
 
@@ -61,7 +61,7 @@ Here are the three modes with teleoperation as the example:
 
 ![Paired mode: the leader's Cereb Node sends poses to the follower's Cereb Node over ESP-NOW, with no PC. Optional: a Cereb Hub in monitor mode on a PC's USB only listens, and the PC records both arms' positions](mode-3-paired.png)
 
-Detailed user guides in the repo: [wired](https://github.com/MoissanClub/Cereb/blob/master/docs/guides/wired.md), [wireless](https://github.com/MoissanClub/Cereb/blob/master/docs/guides/wireless-lerobot.md) and [paired](https://github.com/MoissanClub/Cereb/blob/master/docs/guides/paired.md).
+User guides in the repo: [wired](https://github.com/MoissanClub/Cereb/blob/master/docs/guides/wired.md), [wireless](https://github.com/MoissanClub/Cereb/blob/master/docs/guides/wireless-lerobot.md) and [paired](https://github.com/MoissanClub/Cereb/blob/master/docs/guides/paired.md).
 
 The boards are off the shelf: the [Seeed Bus Servo Driver Board for XIAO](https://www.seeedstudio.com/Bus-Servo-Driver-Board-for-XIAO-p-6413.html) with a XIAO ESP32-C3 or ESP32-C5, or the [Waveshare Bus Servo Driver HAT (A)](https://www.waveshare.com/bus-servo-driver-hat-a.htm). There is also an open-hardware carrier board of our own.
 
@@ -121,7 +121,7 @@ Step by step: the [paired quickstart](https://github.com/MoissanClub/Cereb/blob/
 ## How we tested
 
 1. **Still and moving** (January 1, 2027): leader on our carrier with a XIAO ESP32-C3, follower on our carrier with a XIAO ESP32-C5, firmware 0.9.0, 2.4 GHz channel 1 shared with 15 nearby networks. First 5 minutes with the arms still and nobody near, then the leader moved by hand for two 2-minute stretches, once standing between the arms and once to the side.
-2. **Busy channel** (November 18, 2026): three boards about 30 cm apart. A third board broadcast 250-byte packets at set rates on the pair’s channel, from a quarter of the airtime to all of it. Channel 1 was also shared with three neighbouring WiFi networks. Each setting ran 60 s, twice. A fourth board listened in and timed the gaps between poses.
+2. **Busy channel** (November 18, 2026): three boards about 30 cm apart, one broadcasting 250-byte packets at set rates on the pair’s channel, from a quarter of the airtime to all of it. Channel 1 was also shared with three neighbouring WiFi networks. Each setting ran 60 s, twice. A fourth board listened in and timed the gaps between poses.
 3. **lerobot** (October 19, 2026): `lerobot-teleoperate` with both arms in wireless mode through one Hub, 2 minutes on a quiet channel and 1 minute with a simulated crowded room (delays and losses added on the Hub).
 4. **The egg, the house and teach and replay** (December 2026): each demo was filmed once, and we did not count successes or failures over repeated tries. The clips show that it can work, not how reliably.
 
